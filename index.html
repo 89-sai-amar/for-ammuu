@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"> 
+    <title>A Special Message</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body { background-color: #fce4ec; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: 'Arial', sans-serif; overflow: hidden; text-align: center; }
+        .hidden { display: none !important; }
+        #envelope { position: relative; width: 200px; height: 150px; background: #f3e5f5; cursor: pointer; z-index: 10; margin: auto; border-radius: 0 0 5px 5px; }
+        .flap { position: absolute; top: 0; width: 0; height: 0; border-left: 100px solid transparent; border-right: 100px solid transparent; border-top: 100px solid #ce93d8; transform-origin: top; transition: 0.5s; z-index: 11; }
+        .open .flap { transform: rotateX(180deg); }
+        .pocket { position: absolute; bottom: 0; width: 100%; height: 100px; background: #ce93d8; z-index: 10; border-radius: 0 0 5px 5px; }
+        .heart { position: absolute; top: 40%; left: 45%; font-size: 2rem; z-index: 12; }
+        #puzzle-board { display: grid; grid-template-columns: repeat(3, 80px); grid-template-rows: repeat(2, 80px); gap: 5px; margin: 20px auto; width: 255px; }
+        .tile { width: 80px; height: 80px; background-size: 240px 160px; border: 2px solid #fff; border-radius: 8px; cursor: pointer; background-repeat: no-repeat; }
+        .button-group { margin-top: 20px; position: relative; display: flex; justify-content: center; gap: 20px; height: 50px; }
+        #yes-button, #no-button { padding: 10px 25px; font-size: 1.1rem; border-radius: 20px; border: none; cursor: pointer; touch-action: none; }
+        #yes-button { background: #ff4081; color: white; }
+        #no-button { background: #bdc3c7; color: white; transition: 0.1s; position: relative; z-index: 1000; }
+        #heart-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+        .floating-heart { position: absolute; bottom: -50px; animation: float 4s linear infinite; }
+        @keyframes float { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-110vh); opacity: 0; } }
+        /* Typewriter Cursor Effect */
+        #typewriter-text::after { content: '|'; animation: blink 0.7s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div id="heart-container"></div>
+    <audio id="bg-music" loop><source src="https://files.catbox.moe/bxrfxw.mp3" type="audio/mpeg"></audio>
+
+    <div class="container">
+        <div id="envelope" onclick="openEnvelope()">
+            <div class="flap"></div><div class="pocket"></div><div class="heart">❤️</div>
+        </div>
+
+        <div id="puzzle-container" class="hidden">
+            <h2 id="typewriter-text" style="color: #ff4081; min-height: 1.2em;"></h2>
+            <div id="puzzle-board"></div>
+            <p id="message" class="hidden" style="font-weight: bold;"> <br> Will you be my Valentine?</p>
+            <div class="button-group">
+                <button id="yes-button" class="hidden" onclick="celebrate()">Yes</button>
+                <button id="no-button" class="hidden">No</button>
+            </div>
+        </div>
+
+        <div id="success" class="hidden">
+            <h1 style="color: #ff4081;">YAYAYAYAYAYAYAYYA, I LOVE YOUUUUU🥰🥰🥰😘😘😘</h1>
+            <img src="https://i.postimg.cc/RVLMndLH/lebron.gif" style="width:100%; max-width:400px; border-radius:10px;">
+        </div>
+    </div>
+
+    <script>
+        let imgUrl = 'https://i.postimg.cc/FHzxJWX6/couple-png.png'; 
+        const music = document.getElementById('bg-music');
+        const puzzleBoard = document.getElementById('puzzle-board');
+        const noBtn = document.getElementById('no-button');
+        let state = [0, 1, 2, 3, 5, 4];
+
+        // Typewriter Logic
+        const fullText = "Dear Ammu,, Happy Valentine's Day! ❤️ I made this little something just for you. I wanted to show you how much I love you and how much I appreciate everything you do. You are the most caring, thoughtful, and amazing person I know, and I’m so lucky to have you in my life. I hope this makes you smile as much as you make me smile every single day. Go ahead and open the envelope... if you can solve the puzzle! 😉"; 
+        let textIndex = 0;
+
+        function typeWriter() {
+            if (textIndex < fullText.length) {
+                document.getElementById("typewriter-text").innerHTML += fullText.charAt(textIndex);
+                textIndex++;
+                setTimeout(typeWriter, 100); // Speed of typing
+            }
+        }
+
+        function openEnvelope() {
+            music.play();
+            document.querySelector('#envelope').classList.add('open');
+            setTimeout(() => {
+                document.querySelector('#envelope').classList.add('hidden');
+                document.getElementById('puzzle-container').classList.remove('hidden');
+                renderPuzzle();
+                typeWriter(); // Start typing once envelope is gone
+            }, 600);
+        }
+
+        function renderPuzzle() {
+            puzzleBoard.innerHTML = '';
+            state.forEach((pos, index) => {
+                const tile = document.createElement('div');
+                tile.className = 'tile';
+                if (pos !== 5) {
+                    tile.style.backgroundImage = `url('${imgUrl}')`;
+                    tile.style.backgroundPosition = `-${(pos % 3) * 80}px -${Math.floor(pos / 3) * 80}px`;
+                    tile.onclick = () => moveTile(index);
+                } else {
+                    tile.style.backgroundColor = 'rgba(255,255,255,0.3)';
+                }
+                puzzleBoard.appendChild(tile);
+            });
+        }
+
+        function moveTile(index) {
+            const emptyIndex = state.indexOf(5);
+            const neighbors = [index - 1, index + 1, index - 3, index + 3];
+            if (neighbors.includes(emptyIndex)) {
+                [state[index], state[emptyIndex]] = [state[emptyIndex], state[index]];
+                renderPuzzle();
+                if (state.join(',') === '0,1,2,3,4,5') {
+                    document.getElementById('message').classList.remove('hidden');
+                    document.getElementById('yes-button').classList.remove('hidden');
+                    document.getElementById('no-button').classList.remove('hidden');
+                }
+            }
+        }
+
+        const moveNoButton = () => {
+            noBtn.style.position = 'fixed';
+            noBtn.style.left = Math.random() * (window.innerWidth - 100) + 'px';
+            noBtn.style.top = Math.random() * (window.innerHeight - 50) + 'px';
+        };
+
+        noBtn.addEventListener('mouseover', moveNoButton);
+        noBtn.addEventListener('touchstart', (e) => { e.preventDefault(); moveNoButton(); });
+
+        function celebrate() {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            document.getElementById('puzzle-container').classList.add('hidden');
+            document.getElementById('success').classList.remove('hidden');
+        }
+
+        setInterval(() => {
+            const heart = document.createElement('div');
+            heart.className = 'floating-heart';
+            heart.innerText = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            document.getElementById('heart-container').appendChild(heart);
+            setTimeout(() => heart.remove(), 4000);
+        }, 400);
+    </script>
+</body>
+</html>
